@@ -1,66 +1,127 @@
-// src/App.tsx
 
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "/vite.svg";
-import cloudflareLogo from "./assets/Cloudflare_Logo.svg";
-import honoLogo from "./assets/hono.svg";
 import "./App.css";
 
-function App() {
-	const [count, setCount] = useState(0);
-	const [name, setName] = useState("unknown");
+export default function App() {
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState<
+    { role: string; text: string }[]
+  >([]);
 
-	return (
-		<>
-			<div>
-				<a href="https://vite.dev" target="_blank">
-					<img src={viteLogo} className="logo" alt="Vite logo" />
-				</a>
-				<a href="https://react.dev" target="_blank">
-					<img src={reactLogo} className="logo react" alt="React logo" />
-				</a>
-				<a href="https://hono.dev/" target="_blank">
-					<img src={honoLogo} className="logo cloudflare" alt="Hono logo" />
-				</a>
-				<a href="https://workers.cloudflare.com/" target="_blank">
-					<img
-						src={cloudflareLogo}
-						className="logo cloudflare"
-						alt="Cloudflare logo"
-					/>
-				</a>
-			</div>
-			<h1>Vite + React + Hono + Cloudflare</h1>
-			<div className="card">
-				<button
-					onClick={() => setCount((count) => count + 1)}
-					aria-label="increment"
-				>
-					count is {count}
-				</button>
-				<p>
-					Edit <code>src/App.tsx</code> and save to test HMR
-				</p>
-			</div>
-			<div className="card">
-				<button
-					onClick={() => {
-						fetch("/api/")
-							.then((res) => res.json() as Promise<{ name: string }>)
-							.then((data) => setName(data.name));
-					}}
-					aria-label="get name"
-				>
-					Name from API is: {name}
-				</button>
-				<p>
-					Edit <code>worker/index.ts</code> to change the name
-				</p>
-			</div>
-			<p className="read-the-docs">Click on the logos to learn more</p>
-		</>
-	);
+  const suggestions = [
+    "Help me solve a problem",
+    "Write a professional email",
+    "Explain something simply",
+    "Generate creative ideas",
+    "Help with coding",
+    "Improve my career"
+  ];
+
+  function sendMessage(text = message) {
+    if (!text.trim()) return;
+
+    setMessages((old) => [
+      ...old,
+      { role: "user", text }
+    ]);
+    setMessage("");
+  }
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="logo">B</div>
+          <div>
+            <h2>BIDU AI</h2>
+            <small>Apun ka style, duniya ka knowledge!</small>
+          </div>
+        </div>
+
+        <button className="new-chat" onClick={() => setMessages([])}>
+          + New Chat
+        </button>
+
+        <div className="menu-title">YOUR WORKSPACE</div>
+        <div className="menu-item">◉ Explore AI</div>
+        <div className="menu-item">◷ Chat History</div>
+        <div className="menu-item">✧ Image Studio</div>
+        <div className="menu-item">▤ Documents</div>
+        <div className="menu-item">⌘ Coding Assistant</div>
+        <div className="menu-item">♡ Emotional Support</div>
+
+        <div className="sidebar-bottom">
+          <div className="online-dot"></div>
+          BIDU AI is ready
+          <p>Version 1.0 · Made in India 🇮🇳</p>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div className="mobile-brand">BIDU AI</div>
+          <span className="model">✦ BIDU Assistant</span>
+          <button className="upgrade">Pro ✧</button>
+        </header>
+
+        <section className="content">
+          {messages.length === 0 ? (
+            <div className="welcome">
+              <div className="welcome-icon">B</div>
+              <div className="eyebrow">YOUR SMART AI PARTNER</div>
+              <h1>Arre bhidu, <span>kya karna hai?</span></h1>
+              <p className="intro">
+                Apun hai na! Ask anything, solve problems,
+                create something amazing and make life easier.
+              </p>
+
+              <div className="suggestions">
+                {suggestions.map((item) => (
+                  <button key={item} onClick={() => sendMessage(item)}>
+                    <span>✦</span> {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="chat">
+              {messages.map((m, i) => (
+                <div className={`message ${m.role}`} key={i}>
+                  <strong>{m.role === "user" ? "You" : "BIDU AI"}</strong>
+                  <p>{m.text}</p>
+                </div>
+              ))}
+              <div className="notice">
+                Demo interface: AI response engine will be connected next.
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="composer-wrap">
+          <div className="composer">
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  sendMessage();
+                }
+              }}
+              placeholder="Ask BIDU anything... Apun sun raha hai!"
+              rows={2}
+            />
+            <div className="composer-bottom">
+              <span>✧ Smart AI · Always curious</span>
+              <button onClick={() => sendMessage()}>↑</button>
+            </div>
+          </div>
+          <p className="disclaimer">
+            BIDU AI can make mistakes. Verify important information.
+          </p>
+        </div>
+      </main>
+    </div>
+  );
 }
-
-export default App;
