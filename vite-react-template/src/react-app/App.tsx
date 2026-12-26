@@ -1,12 +1,15 @@
-
 import { useState } from "react";
 import "./App.css";
 
+type ChatMessage = {
+  role: "user" | "assistant";
+  text: string;
+};
+
 export default function App() {
   const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState<
-    { role: string; text: string }[]
-  >([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isSending, setIsSending] = useState(false);
 
   const suggestions = [
     "Help me solve a problem",
@@ -17,14 +20,61 @@ export default function App() {
     "Improve my career"
   ];
 
-  function sendMessage(text = message) {
-    if (!text.trim()) return;
+  async function sendMessage(text = message) {
+    const userMessage = text.trim();
 
-    setMessages((old) => [
+    if (!userMessage || isSending) return;
+
+    setMessages(old => [
       ...old,
-      { role: "user", text }
+      { role: "user", text: userMessage }
     ]);
+
     setMessage("");
+    setIsSending(true);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: userMessage
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "AI request failed");
+      }
+
+      if (!data.reply || typeof data.reply !== "string") {
+        throw new Error("AI returned an empty response");
+      }
+
+      setMessages(old => [
+        ...old,
+        { role: "assistant", text: data.reply }
+      ]);
+
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Connection problem";
+
+      setMessages(old => [
+        ...old,
+        {
+          role: "assistant",
+          text: "Sorry bhidu! " + errorMessage
+        }
+      ]);
+    } finally {
+      setIsSending(false);
+    }
   }
 
   return (
@@ -38,7 +88,12 @@ export default function App() {
           </div>
         </div>
 
-        <button className="new-chat" onClick={() => setMessages([])}>
+        <button
+          className="new-chat"
+          onClick={() => {
+            if (!isSending) setMessages([]);
+          }}
+        >
           + New Chat
         </button>
 
@@ -76,8 +131,12 @@ export default function App() {
               </p>
 
               <div className="suggestions">
-                {suggestions.map((item) => (
-                  <button key={item} onClick={() => sendMessage(item)}>
+                {suggestions.map(item => (
+                  <button
+                    key={item}
+                    onClick={() => sendMessage(item)}
+                    disabled={isSending}
+                  >
                     <span>✦</span> {item}
                   </button>
                 ))}
@@ -87,13 +146,19 @@ export default function App() {
             <div className="chat">
               {messages.map((m, i) => (
                 <div className={`message ${m.role}`} key={i}>
-                  <strong>{m.role === "user" ? "You" : "BIDU AI"}</strong>
+                  <strong>
+                    {m.role === "user" ? "You" : "BIDU AI"}
+                  </strong>
                   <p>{m.text}</p>
                 </div>
               ))}
-              <div className="notice">
-                Demo interface: AI response engine will be connected next.
-              </div>
+
+              {isSending && (
+                <div className="message assistant">
+                  <strong>BIDU AI</strong>
+                  <p>Apun soch raha hai bhidu... ✦</p>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -102,8 +167,9 @@ export default function App() {
           <div className="composer">
             <textarea
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={(e) => {
+              disabled={isSending}
+              onChange={e => setMessage(e.target.value)}
+              onKeyDown={e => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   sendMessage();
@@ -112,11 +178,18 @@ export default function App() {
               placeholder="Ask BIDU anything... Apun sun raha hai!"
               rows={2}
             />
+
             <div className="composer-bottom">
               <span>✧ Smart AI · Always curious</span>
-              <button onClick={() => sendMessage()}>↑</button>
+              <button
+                onClick={() => sendMessage()}
+                disabled={isSending || !message.trim()}
+              >
+                ↑
+              </button>
             </div>
           </div>
+
           <p className="disclaimer">
             BIDU AI can make mistakes. Verify important information.
           </p>
